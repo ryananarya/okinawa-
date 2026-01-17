@@ -1,0 +1,209 @@
+import React, { useState, useRef } from 'react';
+import { 
+  Plane, Utensils, MapPin, Car, ShoppingBag, Hotel, 
+  Clock, Plus, Trash2, PieChart, Map as MapIcon, 
+  List, X, ChevronRight, Download, Languages 
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+// --- 初始行程資料 ---
+const initialItinerary = {
+  0: [
+    { time: '08:00', title: 'TPE·臺灣桃園國際機場', type: 'flight', duration: '03時40分' },
+    { time: '14:40', title: 'OKA·那霸機場', type: 'transport', duration: '01時00分' },
+    { time: '16:00', title: 'OTS臨空豐崎營業所', type: 'transport', duration: '01時00分' },
+    { time: '17:00', title: '烤肉 NABESHIMA', type: 'food', duration: '02時30分' },
+    { time: '20:53', title: 'BEB5沖縄瀬良垣', type: 'hotel', duration: 'Check-in' },
+  ],
+  1: [
+    { time: '09:47', title: 'Haruchii', type: 'food', duration: '00時15分' },
+    { time: '10:12', title: '那霸市第一牧志公設市場', type: 'spot', duration: '02時00分' },
+    { time: '12:23', title: 'teamLab Future Park', type: 'spot', duration: '02時00分' },
+  ]
+  // ... 其他天數可依此類推
+};
+
+const NordicTripApp = () => {
+  const [activeTab, setActiveTab] = useState('itinerary'); // itinerary, map, split
+  const [activeDay, setActiveDay] = useState(0);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [rate, setRate] = useState(0.215);
+  const [expenses, setExpenses] = useState([
+    { id: 1, item: "第一天晚餐", payer: "Alice", amount: 12000, participants: ["Alice", "Bob", "Charlie"] }
+  ]);
+
+  // --- 翻譯捷徑跳轉 ---
+  const openTranslate = (sl, tl) => {
+    window.open(`https://translate.google.com/?sl=${sl}&tl=${tl}&op=translate`, '_blank');
+  };
+
+  return (
+    <div className="max-w-md mx-auto bg-slate-50 min-h-screen pb-24 shadow-2xl overflow-hidden font-sans">
+      
+      {/* 1. 頂部導航 (Top Nav) */}
+      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 px-5 py-4 flex justify-between items-center">
+        <h1 className="text-xl font-black text-blue-600 tracking-tighter italic">OKINAWA 2026</h1>
+        <div className="flex bg-slate-100 p-1 rounded-2xl">
+          {[
+            { id: 'itinerary', icon: <List size={18} /> },
+            { id: 'map', icon: <MapIcon size={18} /> },
+            { id: 'split', icon: <PieChart size={18} /> }
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`p-2 px-3 rounded-xl transition-all ${activeTab === tab.id ? 'bg-white text-blue-500 shadow-sm' : 'text-slate-400'}`}
+            >
+              {tab.icon}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* 2. 內容渲染邏輯 */}
+      <main>
+        {activeTab === 'itinerary' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            {/* 日期選擇器 */}
+            <div className="flex overflow-x-auto py-4 px-5 gap-4 no-scrollbar bg-white shadow-sm border-b border-slate-50">
+              {[1, 2, 3, 4, 5].map((d, i) => (
+                <button
+                  key={i}
+                  onClick={() => setActiveDay(i)}
+                  className={`flex-shrink-0 w-16 h-20 rounded-2xl flex flex-col items-center justify-center transition-all ${activeDay === i ? 'bg-blue-500 text-white' : 'bg-slate-50 text-slate-400'}`}
+                >
+                  <span className="text-[10px] font-bold opacity-60 uppercase">Day</span>
+                  <span className="text-xl font-bold">{d}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* 時間軸清單 */}
+            <div className="p-6">
+              {(initialItinerary[activeDay] || []).map((item, idx) => (
+                <ItineraryCard 
+                  key={idx} 
+                  item={item} 
+                  isLast={idx === (initialItinerary[activeDay]?.length - 1)} 
+                />
+              ))}
+
+              {/* 翻譯捷徑大按鈕 */}
+              <div className="grid grid-cols-2 gap-4 mt-8">
+                <button onClick={() => openTranslate('zh-TW', 'ja')} className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex flex-col items-center active:scale-95 transition-transform">
+                  <span className="text-2xl mb-1">🇹🇼</span>
+                  <span className="font-bold text-slate-700">中 ➜ 日</span>
+                </button>
+                <button onClick={() => openTranslate('ja', 'zh-TW')} className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm flex flex-col items-center active:scale-95 transition-transform">
+                  <span className="text-2xl mb-1">🇯🇵</span>
+                  <span className="font-bold text-slate-700">日 ➜ 中</span>
+                </button>
+              </div>
+
+              {/* 導出按鈕 */}
+              <button className="w-full mt-6 py-4 bg-slate-800 text-white rounded-3xl font-bold flex items-center justify-center gap-2">
+                <Download size={20} /> 導出 PDF 行程表
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {activeTab === 'split' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-6">
+             <div className="bg-blue-500 rounded-[32px] p-6 text-white shadow-lg mb-6">
+                <div className="flex justify-between items-start mb-6">
+                  <p className="opacity-80 font-medium">自訂匯率 JPY/TWD</p>
+                  <input type="number" value={rate} onChange={e => setRate(e.target.value)} className="bg-white/20 w-20 px-2 py-1 rounded-lg outline-none font-bold" />
+                </div>
+                <h2 className="text-3xl font-bold">分帳總結</h2>
+             </div>
+             
+             {/* 支出列表 */}
+             <div className="space-y-3">
+               {expenses.map(exp => (
+                 <div key={exp.id} className="bg-white p-4 rounded-2xl flex justify-between items-center shadow-sm">
+                    <div>
+                      <h4 className="font-bold text-slate-800">{exp.item}</h4>
+                      <p className="text-xs text-slate-400">{exp.payer} 墊付 · {exp.participants.length} 人</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-blue-500 font-bold">¥{exp.amount}</div>
+                      <div className="text-xs text-slate-300">NT${(exp.amount * rate).toFixed(0)}</div>
+                    </div>
+                 </div>
+               ))}
+             </div>
+          </motion.div>
+        )}
+      </main>
+
+      {/* 3. 懸浮新增按鈕 */}
+      <button 
+        onClick={() => setIsModalOpen(true)}
+        className="fixed bottom-8 right-8 w-16 h-16 bg-blue-500 rounded-full text-white shadow-xl shadow-blue-200 flex items-center justify-center active:scale-90 transition-transform z-40"
+      >
+        <Plus size={32} />
+      </button>
+
+      {/* 4. 新增行程彈窗 (Modal) */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-[60] flex items-end">
+            <motion.div 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setIsModalOpen(false)} 
+              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" 
+            />
+            <motion.div 
+              initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="relative w-full bg-white rounded-t-[40px] p-8 shadow-2xl"
+            >
+              <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-6" />
+              <h3 className="text-2xl font-bold mb-6 text-slate-800">新增行程</h3>
+              <input type="text" placeholder="去哪裡？" className="w-full bg-slate-50 border-none rounded-2xl p-4 mb-4 outline-none" />
+              <div className="flex gap-4 mb-6">
+                <input type="time" className="flex-1 bg-slate-50 rounded-2xl p-4 outline-none" />
+                <input type="text" placeholder="停留時間" className="flex-1 bg-slate-50 rounded-2xl p-4 outline-none" />
+              </div>
+              <button className="w-full bg-blue-500 text-white py-5 rounded-3xl font-bold text-lg">確認加入</button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+// --- 副組件：時間軸卡片 ---
+const ItineraryCard = ({ item, isLast }) => {
+  const icons = { 
+    flight: <Plane size={18}/>, 
+    food: <Utensils size={18}/>, 
+    transport: <Car size={18}/>, 
+    hotel: <Hotel size={18}/>, 
+    spot: <MapPin size={18}/> 
+  };
+  
+  return (
+    <div className="relative pl-10 pb-10">
+      {!isLast && <div className="absolute left-[13px] top-8 w-0.5 h-full bg-slate-200" />}
+      <div className="absolute left-0 top-1 w-7 h-7 bg-white border-2 border-blue-400 rounded-full flex items-center justify-center z-10">
+        <div className="w-2 h-2 bg-blue-400 rounded-full" />
+      </div>
+      
+      <div className="text-sm font-bold text-slate-300 mb-2">{item.time}</div>
+      <div className={`p-5 rounded-[28px] shadow-sm border border-slate-50 ${item.type === 'flight' ? 'bg-blue-50/50' : 'bg-white'}`}>
+        <div className="flex justify-between items-start">
+          <h4 className="font-bold text-slate-800 text-lg flex-1">{item.title}</h4>
+          <div className="p-2 bg-slate-50 text-blue-500 rounded-xl ml-2">{icons[item.type]}</div>
+        </div>
+        <div className="mt-4 inline-flex items-center text-[10px] font-black uppercase tracking-widest text-slate-400 bg-slate-50 px-3 py-1 rounded-lg">
+          <Clock size={12} className="mr-1" /> {item.duration}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default NordicTripApp;
